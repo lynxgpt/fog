@@ -24,7 +24,7 @@ export function paintFor(layer: LayerSpecification, c: Colours): Paint {
   }
   if (type === "line") {
     if (id === "waterway") return { "line-color": c.water };
-    if (/boundary/.test(id)) return { "line-color": c.border };
+    if (/boundary/.test(id)) return { "line-color": c.border, "line-opacity": 0.8 };
     if (/railway/.test(id)) return { "line-color": /dashline/.test(id) ? c.land : c.rail };
     if (/casing|subtle|minor|path|taxiway/.test(id)) return { "line-color": c.roadEdge };
     if (/pier/.test(id)) return { "line-color": c.land };
@@ -76,7 +76,7 @@ export function buildStyle(positron: StyleSpecification | null, fog: Fog): Style
       })
     : [{ id: "background", type: "background", paint: { "background-color": c.land } }];
 
-  const photo = (id: Base): LayerSpecification => ({
+  const photo = (id: "topo" | "satellite"): LayerSpecification => ({
     id,
     type: "raster",
     source: id,
@@ -84,8 +84,8 @@ export function buildStyle(positron: StyleSpecification | null, fog: Fog): Style
     paint: {
       "raster-opacity": 0,
       "raster-opacity-transition": { duration: FADE_MS },
-      "raster-brightness-max": c.photo.brightness,
-      "raster-saturation": c.photo.saturation,
+      "raster-brightness-max": c.photo[id].brightness,
+      "raster-saturation": c.photo[id].saturation,
       "raster-fade-duration": 250,
     },
   });

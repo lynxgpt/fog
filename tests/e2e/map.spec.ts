@@ -26,7 +26,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.goto("about:blank");
         await page.goto(`./#${zoom}/${STREET[1]}/${STREET[0]}`);
         await settled(page);
-        const land = [32, 48, 62];
+        const land = [50, 75, 96];
         expect(distance(await colourAt(page, STREET), land), `street at ${zoom}`).toBeLessThan(12);
         const beside = await page.evaluate((p) => {
           const { x, y } = window.fogMap.project(p);
@@ -160,7 +160,7 @@ test("stays dark, whatever the system prefers", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto(`./${NEAR}`);
   await settled(page);
-  expect(distance(await colourAt(page, BLOCK), [11, 18, 27])).toBeLessThan(12);
+  expect(distance(await colourAt(page, BLOCK), [32, 48, 63])).toBeLessThan(12);
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 18, 27)");
 });
 

@@ -14,21 +14,21 @@ export interface Colours {
   text: string;
   halo: string;
   /** Photos and topo sheets are drawn for white pages; this settles them into the dark. */
-  photo: { brightness: number; saturation: number };
+  photo: Record<"topo" | "satellite", { brightness: number; saturation: number }>;
 }
 
 export const colours: Colours = {
-  palette: { fog: [9, 15, 23], fogAlpha: 0.9, accent: [143, 211, 255], glow: 0.5, rim: 0.75 },
-  land: "#20303e",
-  water: "#102334",
-  green: "#21403a",
-  built: "#233443",
-  building: "#2c4052",
-  road: "#4a6279",
-  roadEdge: "#30434f",
-  rail: "#33465a",
-  border: "#4d6274",
-  text: "#a9bac9",
+  palette: { fog: [9, 15, 23], fogAlpha: 0.45, accent: [143, 211, 255], glow: 0.5, rim: 0.75 },
+  land: "#324b60",
+  water: "#0a1826",
+  green: "#2e5a4c",
+  built: "#374e61",
+  building: "#456178",
+  road: "#7a99b5",
+  roadEdge: "#4e6a85",
+  rail: "#4a6279",
+  border: "#b9cee0",
+  text: "#c3d1dd",
   halo: "rgba(9,15,23,0.85)",
-  photo: { brightness: 0.8, saturation: -0.15 },
+  photo: { topo: { brightness: 0.62, saturation: -0.3 }, satellite: { brightness: 0.85, saturation: -0.1 } },
 };
