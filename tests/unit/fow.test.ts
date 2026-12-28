@@ -1,10 +1,9 @@
-import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
-  areaKm2, type Blocks, blockKey, countPixels, halve, parseFilename, pixelToLngLat, readTile, WORLD_PX,
+  type Blocks, blockKey, countPixels, halve, parseFilename, pixelToLngLat, readTile, WORLD_PX,
 } from "../../src/core/fow.ts";
 import { packOverview, unpackOverview } from "../../src/core/overview.ts";
-import { filename, lngLatToPixel, rawTile, tracks } from "../tracks.ts";
+import { filename, lngLatToPixel, rawTile } from "../tracks.ts";
 
 const total = (blocks: Blocks) => [...blocks.values()].reduce((n, b) => n + countPixels(b), 0);
 
@@ -71,17 +70,6 @@ describe("geography", () => {
       expect(b).toBeCloseTo(lat, 3);
     }
     expect(pixelToLngLat(WORLD_PX / 2, WORLD_PX / 2)).toEqual([0, 0]);
-  });
-
-  it("measures ground area, which shrinks away from the equator", () => {
-    const square = (lat: number) => {
-      const [x, y] = lngLatToPixel(10, lat);
-      const pixels: [number, number][] = [];
-      for (let i = 0; i < 100; i++) for (let j = 0; j < 100; j++) pixels.push([x + i, y + j]);
-      return tracks(pixels).reduce((sum, t) => sum + areaKm2(readTile(inflateSync(t.bytes), parseFilename(t.name)!)), 0);
-    };
-    expect(square(0)).toBeCloseTo((9.5546 * 100) ** 2 / 1e6, 2);
-    expect(square(60) / square(0)).toBeCloseTo(0.25, 2);
   });
 });
 

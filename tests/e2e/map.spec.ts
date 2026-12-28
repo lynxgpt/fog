@@ -1,17 +1,18 @@
-import { CENTRE, colourAt, distance, expect, manifest, prepare, settled, test, view } from "./page.ts";
+import { CENTRE, colourAt, distance, expect, prepare, settled, test, view } from "./page.ts";
 
 const NEAR = `#15/${CENTRE[1]}/${CENTRE[0]}`;
 /** On the horizontal street, and in the block beside it. */
 const STREET: [number, number] = [CENTRE[0] + 0.004, CENTRE[1] - 0.00017];
 const BLOCK: [number, number] = [CENTRE[0] + 0.004, CENTRE[1] - 0.0025];
 
-test("opens on the most explored place and says how much", async ({ page }) => {
+test("opens on the most explored place, with nothing but the map, the layers and the credits", async ({ page }) => {
   await page.goto("./");
   await settled(page);
   const at = await view(page);
   expect(at.lng).toBeCloseTo(CENTRE[0], 1);
   expect(at.lat).toBeCloseTo(CENTRE[1], 1);
-  await expect(page.locator("#area")).toHaveText(manifest.areaKm2.toFixed(1));
+  await expect(page.locator("body")).not.toContainText(/explored|km/i);
+  await expect(page.getByRole("button")).toHaveCount(4);
   await expect(page.locator("#status")).toBeHidden();
 });
 
@@ -164,19 +165,6 @@ test("follows the system between light and dark while open", async ({ page }) =>
   await expect.poll(async () => (await colourAt(page, BLOCK))[0]).toBeLessThan(40);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await expect.poll(async () => distance(await colourAt(page, BLOCK), light)).toBeLessThan(4);
-});
-
-test("the figure flies out to everything and back", async ({ page }) => {
-  await page.goto("./");
-  await settled(page);
-  await page.locator("#explored").click();
-  await expect.poll(async () => (await view(page)).zoom).toBeLessThan(4);
-  await settled(page);
-  const seen = await page.evaluate(() => window.fogMap.getBounds().toArray().flat());
-  expect(seen[0]).toBeLessThan(18);
-  expect(seen[2]).toBeGreaterThan(139.8);
-  await page.locator("#explored").click();
-  await expect.poll(async () => (await view(page)).zoom).toBeCloseTo(11, 1);
 });
 
 test("flies in on arrival when motion is welcome", async ({ page }) => {

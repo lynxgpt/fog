@@ -8,7 +8,6 @@
   --paper: light-dark(#e6ebf0, #0a121b);
   --glass: light-dark(rgb(255 255 255 / 0.78), rgb(18 27 38 / 0.72));
   --accent: light-dark(#3ea6e0, #8fd3ff);
-  --edge: max(28px, env(safe-area-inset-left));
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
@@ -56,65 +55,6 @@ button:focus-visible {
 
 #map.ready {
   opacity: 1;
-}
-
-.explored {
-  position: fixed;
-  top: max(26px, env(safe-area-inset-top));
-  left: var(--edge);
-  display: grid;
-  gap: 2px;
-  text-align: left;
-  border-radius: 6px;
-  animation: arrive 1.4s var(--ease) both;
-}
-
-/* Keeps the figure readable over satellite and cleared ground without a box. */
-.explored::before {
-  content: "";
-  position: absolute;
-  inset: -110px -110px -80px -120px;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(closest-side, var(--paper) 45%, transparent);
-  opacity: 0.85;
-}
-
-/* With the fog lifted there is a full map behind it, so it gets the same glass as the bar. */
-.explored.lifted {
-  translate: -16px -10px;
-  padding: 10px 18px 10px 16px;
-  border-radius: 20px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
-}
-
-.explored.lifted::before {
-  display: none;
-}
-
-.label {
-  font-size: 11px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--quiet);
-}
-
-.value {
-  font-size: clamp(38px, 5vw, 52px);
-  font-weight: 200;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
-}
-
-.unit {
-  margin-left: 0.3em;
-  font-size: 16px;
-  font-weight: 300;
-  letter-spacing: 0;
-  color: var(--quiet);
 }
 
 .layers {
@@ -225,8 +165,7 @@ button:focus-visible {
 }
 
 .maplibregl-ctrl-attrib.maplibregl-compact {
-  /* Leaves the figure its corner on narrow screens. */
-  max-width: calc(100vw - 210px);
+  max-width: calc(100vw - 20px);
   background: var(--glass);
 }
 
@@ -239,18 +178,7 @@ button:focus-visible {
   opacity: 0.5;
 }
 
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 @media (max-width: 420px) {
-  :root {
-    --edge: 22px;
-  }
-
   .layers button {
     padding: 0 12px;
   }
@@ -263,10 +191,6 @@ button:focus-visible {
 @media (max-height: 480px) {
   .layers {
     bottom: 12px;
-  }
-
-  .explored {
-    top: 16px;
   }
 }
 

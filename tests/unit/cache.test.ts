@@ -27,12 +27,6 @@ describe("building the cache", () => {
     expect(manifest.updated).toBe("2026-05-06T00:00:00Z");
     expect(manifest.home[0]).toBeCloseTo(18.1, 1);
     expect(manifest.home[1]).toBeCloseTo(59.3, 1);
-    const [w, s, e, n] = manifest.bounds;
-    expect(w).toBeLessThanOrEqual(18.07);
-    expect(e).toBeGreaterThan(139.7);
-    expect(s).toBeLessThan(35.69);
-    expect(n).toBeGreaterThan(59.3);
-    expect(manifest.areaKm2).toBeGreaterThan(0);
   });
 
   it("passes track files through untouched", () => {

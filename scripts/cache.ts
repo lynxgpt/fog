@@ -3,7 +3,6 @@
 import { createHash } from "node:crypto";
 import { deflateSync, inflateSync } from "node:zlib";
 import {
-  areaKm2,
   type Blocks,
   BLOCK_PX,
   countPixels,
@@ -31,10 +30,8 @@ export function buildCache(tracks: TrackFile[]): Cache {
   const overview: Blocks = new Map();
   const tiles: string[] = [];
   const digest = createHash("sha256");
-  let area = 0;
   let updated = "";
   let best = { pixels: 0, home: [0, 0] as [number, number] };
-  let [west, north, east, south] = [Infinity, Infinity, -Infinity, -Infinity];
 
   for (const track of [...tracks].sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const tile = parseFilename(track.name);
@@ -56,7 +53,6 @@ export function buildCache(tracks: TrackFile[]): Cache {
     files.set(`tiles/${id}.bin`, track.bytes);
     digest.update(track.name).update(track.bytes);
     if (track.modified > updated) updated = track.modified;
-    area += areaKm2(blocks);
 
     let pixels = 0;
     let sx = 0;
@@ -68,10 +64,6 @@ export function buildCache(tracks: TrackFile[]): Cache {
       pixels += n;
       sx += n * (bx + 0.5);
       sy += n * (by + 0.5);
-      west = Math.min(west, bx);
-      east = Math.max(east, bx + 1);
-      north = Math.min(north, by);
-      south = Math.max(south, by + 1);
     }
     if (pixels > best.pixels) {
       best = { pixels, home: pixelToLngLat((sx / pixels) * BLOCK_PX, (sy / pixels) * BLOCK_PX) };
@@ -88,8 +80,6 @@ export function buildCache(tracks: TrackFile[]): Cache {
   }
 
   files.set("overview.bin", deflateSync(packOverview(overview), { level: 9 }));
-  const [w, n] = pixelToLngLat(west * BLOCK_PX, north * BLOCK_PX);
-  const [e, s] = pixelToLngLat(east * BLOCK_PX, south * BLOCK_PX);
   return {
     files,
     skipped,
@@ -97,9 +87,7 @@ export function buildCache(tracks: TrackFile[]): Cache {
       version: 1,
       fingerprint: digest.digest("hex").slice(0, 16),
       updated,
-      areaKm2: area,
       home: best.home,
-      bounds: [w, s, e, n],
       tiles,
     },
   };

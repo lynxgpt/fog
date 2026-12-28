@@ -85,7 +85,6 @@ async function start(): Promise<void> {
   say(positron ? "" : "The street map is unavailable right now.");
 
   layers(map);
-  explored(map, manifest);
   darkMode.addEventListener("change", () => repaint(map, fog, positron));
   if (!linked && !calm.matches) {
     map.once("load", () => map.flyTo({ center: manifest.home, zoom: 11, duration: 3200, essential: false }));
@@ -135,26 +134,10 @@ function layers(map: FogMap): void {
   const setFog = (on: boolean) => {
     toggle.setAttribute("aria-pressed", String(on));
     map.setPaintProperty("fog", "raster-opacity", on ? 1 : 0);
-    $("#explored").classList.toggle("lifted", !on);
     memory.set("fog", on ? "on" : "off");
   };
   toggle.addEventListener("click", () => setFog(toggle.getAttribute("aria-pressed") !== "true"));
   setFog(memory.get("fog") !== "off");
-}
-
-/** The figure in the corner, which also flies between home and the whole map. */
-function explored(map: FogMap, manifest: Manifest): void {
-  const button = $("#explored");
-  const { areaKm2, home, bounds } = manifest;
-  $("#area").textContent = areaKm2.toLocaleString("en", { maximumFractionDigits: areaKm2 < 10 ? 1 : 0 });
-  button.title = `Updated ${new Date(manifest.updated).toLocaleDateString("en", { dateStyle: "long" })}`;
-  button.hidden = false;
-  button.addEventListener("click", () => {
-    const whole = map.cameraForBounds(bounds, { padding: 60 });
-    if (whole?.zoom === undefined) return;
-    if (map.getZoom() > whole.zoom + 1) map.flyTo({ ...whole, duration: 2600 });
-    else map.flyTo({ center: home, zoom: 11, duration: 2600 });
-  });
 }
 
 function repaint(map: FogMap, fog: Fog, positron: StyleSpecification | null): void {

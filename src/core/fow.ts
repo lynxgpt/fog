@@ -112,23 +112,9 @@ export function halve(blocks: Blocks): Blocks {
   return out;
 }
 
-const EARTH_M = 40_075_016.686;
-
 /** Longitude and latitude of a point given in world pixels. */
 export function pixelToLngLat(px: number, py: number): [number, number] {
   const lng = (px / WORLD_PX) * 360 - 180;
   const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * py) / WORLD_PX))) * 180) / Math.PI;
   return [lng, lat];
-}
-
-/** Ground area of full-resolution blocks, in km². */
-export function areaKm2(blocks: Blocks): number {
-  let sum = 0;
-  for (const [key, bitmap] of blocks) {
-    const by = Math.floor(key / 65536);
-    const lat = pixelToLngLat(0, (by + 0.5) * BLOCK_PX)[1];
-    const side = (EARTH_M / WORLD_PX) * Math.cos((lat * Math.PI) / 180);
-    sum += countPixels(bitmap) * side * side;
-  }
-  return sum / 1e6;
 }
