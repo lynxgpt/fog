@@ -47,11 +47,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      # Fails, and leaves the last good site up, if Dropbox is unreachable or the tracks look wrong.
-      - run: npm run cache
+      # Until Dropbox is connected, the site is the one-time setup page.
+      # After that this fails, and leaves the last good site up, if Dropbox is unreachable or the tracks look wrong.
+      - run: |
+          if [ -z "$DROPBOX_REFRESH_TOKEN" ]; then
+            mkdir -p dist && cp setup/index.html dist/index.html
+          else
+            npm run cache && npm run build
+          fi
         env:
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
-      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

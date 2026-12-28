@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fog setup</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f5,#0a121b);--ink:light-dark(#17212b,#e8eef4);--quiet:light-dark(#5c6975,#8b9cad);--card:light-dark(#fff,#121b26);--accent:light-dark(#1f7fb5,#8fd3ff);--on:light-dark(#fff,#0a121b)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:40px 20px 80px}
+h1{font-weight:300;font-size:34px;margin:0 0 24px}
+section{background:var(--card);border-radius:18px;padding:20px 22px;margin:0 0 14px}
+h2{font-size:17px;font-weight:600;margin:0 0 8px}
+ol{margin:0 0 14px;padding-left:20px}
+p{margin:0 0 12px}
+label{display:block;color:var(--quiet);font-size:14px;margin:12px 0 4px}
+input{width:100%;min-height:44px;padding:0 12px;font:inherit;color:inherit;background:var(--bg);border:0;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+a.go,button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--accent);color:var(--on);font:inherit;font-weight:550;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}
+#say{color:var(--quiet);margin:12px 0 0;min-height:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>Fog setup</h1>
+
+<section>
+  <h2>1. Allow read access</h2>
+  <p>Press the button, press Allow in Dropbox, copy the code it shows.</p>
+  <button id="approve" type="button">Open Dropbox</button>
+</section>
+
+<section>
+  <h2>2. Paste the code</h2>
+  <input id="code" aria-label="Code from Dropbox" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+  <div class="row"><button id="finish" type="button" disabled>Next</button></div>
+  <p id="say" role="status"></p>
+</section>
+
+<section id="secrets" hidden>
+  <h2>3. Save it in GitHub</h2>
+  <p>Open the form. Paste the name into Name and the value into Secret. Press Add secret.</p>
+  <div id="list"></div>
+  <a class="go" href="https://github.com/lynxgpt/fog/settings/secrets/actions/new" target="_blank" rel="noopener">Open the form</a>
+</section>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const say = (text) => { $("say").textContent = text; };
+  const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const KEY = "oek4sv0m1tt7oux";
+  let verifier = "";
+
+  $("approve").addEventListener("click", () => {
+    verifier = b64(crypto.getRandomValues(new Uint8Array(48)));
+    const tab = window.open("about:blank", "_blank");
+    (async () => {
+      const hash = crypto.subtle && new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+      const url = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({
+        client_id: KEY,
+        response_type: "code",
+        token_access_type: "offline",
+        scope: "files.metadata.read files.content.read",
+        code_challenge: hash ? b64(hash) : verifier,
+        code_challenge_method: hash ? "S256" : "plain",
+      });
+      if (tab) { tab.opener = null; tab.location.href = url; } else location.href = url;
+      $("code").disabled = false;
+      say("Paste the code from Dropbox here.");
+    })();
+  });
+
+  $("code").addEventListener("input", () => { $("finish").disabled = !$("code").value.trim(); });
+
+  $("finish").addEventListener("click", async () => {
+    $("finish").disabled = true;
+    say("Asking Dropbox…");
+    try {
+      const res = await fetch("https://api.dropboxapi.com/oauth2/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code", code: $("code").value.trim(), client_id: KEY, code_verifier: verifier,
+        }),
+      });
+      const answer = await res.json();
+      if (!res.ok || !answer.refresh_token) {
+        say(`Dropbox said no: ${answer.error_description || answer.error || res.status}. Press Open Dropbox again for a new code.`);
+        return;
+      }
+      const granted = String(answer.scope || "").split(" ");
+      const missing = ["files.metadata.read", "files.content.read"].filter((s) => !granted.includes(s));
+      if (missing.length) {
+        say(`Missing permission: ${missing.join(", ")}. Tick it in the Permissions tab, Submit, then press Open Dropbox again.`);
+        return;
+      }
+      show({ DROPBOX_REFRESH_TOKEN: answer.refresh_token });
+      $("code").value = "";
+      say("Done. Now part 3.");
+    } catch {
+      say("Could not reach Dropbox. Check the connection and try again.");
+      $("finish").disabled = false;
+    }
+  });
+
+  const copier = (label, text) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(text);
+      b.textContent = "Copied";
+      setTimeout(() => { b.textContent = label; }, 1500);
+    });
+    return b;
+  };
+  const show = (secrets) => {
+    $("list").replaceChildren(...Object.entries(secrets).map(([name, value]) => {
+      const row = document.createElement("div");
+      row.className = "item";
+      const code = document.createElement("code");
+      code.textContent = name;
+      const buttons = document.createElement("div");
+      buttons.className = "row";
+      buttons.style.margin = 0;
+      buttons.append(copier("Copy name", name), copier("Copy value", value));
+      row.append(code, buttons);
+      return row;
+    }));
+    $("secrets").hidden = false;
+    $("secrets").scrollIntoView({ behavior: "smooth" });
+  };
+}
+</script>
+</body>
+</html>
