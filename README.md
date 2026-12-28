@@ -15,13 +15,13 @@ Dropbox  ──daily──▶  scripts/build-cache.ts  ──▶  public/cache  
 | `npm run cache` | rebuild the cache from Dropbox |
 | `npm run dev` | run the page locally |
 | `npm run check` | types, unit tests, build, browser tests |
-| `npm run connect -- <app key>` | one-time Dropbox sign-in, see below |
+| `npm run connect` | one-time Dropbox sign-in, see below |
 
 ## Connecting Dropbox
 
-1. Create an app at <https://www.dropbox.com/developers/apps>: scoped access, full Dropbox. Under Permissions tick `files.metadata.read` and `files.content.read`, nothing else.
-2. `npm run connect -- <app key>` prints a link. Approve it and copy the code.
-3. `npm run connect -- <app key> <code>` stores `DROPBOX_APP_KEY` and `DROPBOX_REFRESH_TOKEN` as repository secrets.
+1. Create an app at <https://www.dropbox.com/developers/apps>: scoped access, full Dropbox. Under Permissions tick `files.metadata.read` and `files.content.read`, nothing else. Put its App key in `fog.config.ts`.
+2. `npm run connect` prints a link. Approve it and copy the code.
+3. `npm run connect -- <code>` stores `DROPBOX_REFRESH_TOKEN` as a repository secret.
 
 The folder is set in `fog.config.ts`.
 

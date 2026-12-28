@@ -1,15 +1,16 @@
 /**
  * One-time Dropbox sign-in, read-only.
  *
- *   npm run connect -- <app key>            prints a link to approve
- *   npm run connect -- <app key> <code>     stores the result as repository secrets
+ *   npm run connect              prints a link to approve
+ *   npm run connect -- <code>    stores the result as a repository secret
  */
 
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
+import { DROPBOX_APP_KEY } from "../fog.config.ts";
 
-const [appKey, code] = process.argv.slice(2);
+const [code] = process.argv.slice(2);
 const pending = ".connect";
 
 function setSecret(name: string, value: string): void {
@@ -18,15 +19,12 @@ function setSecret(name: string, value: string): void {
   if (status !== 0) throw new Error(`Could not store ${name}. Is gh signed in for this repository?`);
 }
 
-if (!appKey) {
-  console.error("Usage: npm run connect -- <app key> [code]");
-  process.exit(1);
-} else if (!code) {
+if (!code) {
   const verifier = randomBytes(48).toString("base64url");
   await writeFile(pending, verifier, { mode: 0o600 });
   const url = new URL("https://www.dropbox.com/oauth2/authorize");
   url.search = new URLSearchParams({
-    client_id: appKey,
+    client_id: DROPBOX_APP_KEY,
     response_type: "code",
     token_access_type: "offline",
     scope: "files.metadata.read files.content.read",
@@ -40,13 +38,12 @@ if (!appKey) {
     body: new URLSearchParams({
       grant_type: "authorization_code",
       code,
-      client_id: appKey,
+      client_id: DROPBOX_APP_KEY,
       code_verifier: await readFile(pending, "utf8"),
     }),
   });
   if (!res.ok) throw new Error(`Dropbox refused the code (${res.status}): ${await res.text()}`);
   const { refresh_token } = (await res.json()) as { refresh_token: string };
-  setSecret("DROPBOX_APP_KEY", appKey);
   setSecret("DROPBOX_REFRESH_TOKEN", refresh_token);
   await rm(pending);
   console.log("Connected.");
