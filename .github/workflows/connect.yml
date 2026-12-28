@@ -13,8 +13,9 @@ jobs:
       - run: |
           token=$(printf %s "$DROPBOX_REFRESH_TOKEN" | tr -d '[:space:]')
           status=$(printf 'grant_type=refresh_token&client_id=%s&refresh_token=%s' "$APP_KEY" "$token" |
-            curl -s -o /dev/null -w '%{http_code}' --data-binary @- https://api.dropboxapi.com/oauth2/token)
-          echo "Dropbox answered $status"
+            curl -s -o answer.json -w '%{http_code}' --data-binary @- https://api.dropboxapi.com/oauth2/token)
+          echo "Dropbox answered $status. The saved value has ${#token} characters. $(jq -c '{error, error_description}' answer.json)"
+          rm -f answer.json
           if [ "$status" = 200 ]; then gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main; fi
         env:
           APP_KEY: oek4sv0m1tt7oux
