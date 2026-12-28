@@ -13,6 +13,7 @@ export class Fog {
   #pending = new Map<number, Pending>();
   #next = 0;
   #opened: Pending | null = null;
+  #broken: Error | null = null;
   /** On a sharp screen, twice the pixels go into the same space. */
   #sharp = devicePixelRatio >= 1.5;
 
@@ -34,9 +35,10 @@ export class Fog {
       }
     });
 
-    // The worker itself failed to load or start.
+    // The worker itself failed to load or start, possibly before anyone asked it to open.
     this.#worker.addEventListener("error", (event) => {
-      this.#opened?.reject(new Error(event.message || "The fog worker could not start"));
+      this.#broken = new Error(event.message || "The fog worker could not start");
+      this.#opened?.reject(this.#broken);
     });
 
     addProtocol("fog", async ({ url }, { signal }) => {
@@ -46,6 +48,7 @@ export class Fog {
   }
 
   async open(manifest: Manifest, base: string): Promise<void> {
+    if (this.#broken) throw this.#broken;
     await new Promise<unknown>((resolve, reject) => {
       this.#opened = { resolve, reject };
       const { fingerprint, tiles } = manifest;
