@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fog setup</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f5,#0a121b);--ink:light-dark(#17212b,#e8eef4);--quiet:light-dark(#5c6975,#8b9cad);--card:light-dark(#fff,#121b26);--accent:light-dark(#1f7fb5,#8fd3ff);--on:light-dark(#fff,#0a121b)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:40px 20px 80px}
+h1{font-weight:300;font-size:34px;margin:0 0 24px}
+section{background:var(--card);border-radius:18px;padding:20px 22px;margin:0 0 14px}
+h2{font-size:17px;font-weight:600;margin:0 0 8px}
+ol{margin:0 0 14px;padding-left:20px}
+p{margin:10px 0 0}
+label{display:block;color:var(--quiet);font-size:14px;margin:12px 0 4px}
+input{width:100%;min-height:44px;padding:0 12px;font:inherit;color:inherit;background:var(--bg);border:0;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+a.go,button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--accent);color:var(--on);font:inherit;font-weight:550;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}
+#say{color:var(--quiet);margin:12px 0 0;min-height:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>Fog setup</h1>
+
+<section>
+  <button id="approve" type="button">1. Open Dropbox</button>
+  <p>Press Allow. Copy the code. Come back here.</p>
+</section>
+
+<section>
+  <button id="swap" type="button" disabled>2. I copied the code</button>
+  <p id="say" role="status">If Chrome asks to see the clipboard, press Allow.</p>
+  <div id="byhand" hidden>
+    <label for="code">Paste the code here</label>
+    <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+</section>
+
+<section>
+  <button id="save" type="button" disabled>3. Open GitHub</button>
+  <p>Click the Value box, press Ctrl+V, press Update secret.</p>
+</section>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const say = (text) => { $("say").textContent = text; };
+  const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const KEY = "oek4sv0m1tt7oux";
+  let verifier = "";
+  let token = "";
+
+  $("approve").addEventListener("click", () => {
+    verifier = b64(crypto.getRandomValues(new Uint8Array(48)));
+    const tab = window.open("about:blank", "_blank");
+    (async () => {
+      const hash = crypto.subtle && new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+      const url = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({
+        client_id: KEY,
+        response_type: "code",
+        token_access_type: "offline",
+        scope: "files.metadata.read files.content.read",
+        code_challenge: hash ? b64(hash) : verifier,
+        code_challenge_method: hash ? "S256" : "plain",
+      });
+      if (tab) { tab.opener = null; tab.location.href = url; } else location.href = url;
+      $("swap").disabled = false;
+      say("When you have the code, press 2.");
+    })();
+  });
+
+  const byHand = (why) => {
+    $("byhand").hidden = false;
+    $("code").focus();
+    say(why);
+  };
+
+  const swap = async (code) => {
+    say("Asking Dropbox…");
+    let res, answer;
+    try {
+      res = await fetch("https://api.dropboxapi.com/oauth2/token", {
+        method: "POST",
+        body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: KEY, code_verifier: verifier }),
+      });
+      answer = await res.json();
+    } catch {
+      say("Could not reach Dropbox. Press 2 again.");
+      return;
+    }
+    if (!res.ok || !answer.refresh_token) {
+      say("Dropbox did not take that code. Press 1 for a new one.");
+      return;
+    }
+    const granted = String(answer.scope || "").split(" ");
+    const missing = ["files.metadata.read", "files.content.read"].filter((s) => !granted.includes(s));
+    if (missing.length) {
+      say(`Missing permission: ${missing.join(", ")}. Tick it in the Dropbox app, press Submit, then press 1.`);
+      return;
+    }
+    token = answer.refresh_token;
+    $("code").value = "";
+    $("byhand").hidden = true;
+    $("save").disabled = false;
+    say("Done. Press 3.");
+  };
+
+  const looksRight = (text) => /^[\w-]{30,120}$/.test(text);
+
+  $("swap").addEventListener("click", async () => {
+    let text = $("code").value.trim();
+    if (!text) {
+      try {
+        text = (await navigator.clipboard.readText()).trim();
+      } catch {
+        byHand("Paste the code in the box, then press 2 again.");
+        return;
+      }
+    }
+    // The page Dropbox shows is sometimes copied whole.
+    text = text.split(/\s+/).findLast(looksRight) ?? "";
+    if (!text) {
+      byHand("The clipboard does not hold the code. Copy it from Dropbox, then press 2 again.");
+      return;
+    }
+    await swap(text);
+  });
+
+  // Copied and opened in one press, so the right value is on the clipboard when GitHub appears.
+  $("save").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(token);
+    window.open("https://github.com/lynxgpt/fog/settings/secrets/actions/DROPBOX_REFRESH_TOKEN", "_blank", "noopener");
+    say("The value is on the clipboard. Press 3 to copy it again.");
+  });
+}
+</script>
+</body>
+</html>
