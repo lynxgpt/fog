@@ -1,0 +1,8 @@
+node_modules
+dist
+public/cache
+test-results
+playwright-report
+.connect
+.env
+dist-test

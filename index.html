@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fog</title>
+    <meta name="description" content="A map of everywhere I have been" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#eef2f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a121b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a121b'/%3E%3Cpath d='M8 21l6-9 5 5 5-7' fill='none' stroke='%238fd3ff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main id="map" aria-label="Map of everywhere visited"></main>
+    <button id="explored" class="explored" type="button" hidden>
+      <span class="label">Explored</span>
+      <span class="value"><span id="area"></span><span class="unit">km²</span></span>
+    </button>
+    <div class="layers" role="group" aria-label="Map layers">
+      <span class="thumb" aria-hidden="true"></span>
+      <button type="button" data-base="normal" aria-pressed="true">Normal</button>
+      <button type="button" data-base="topo" aria-pressed="false">Topo</button>
+      <button type="button" data-base="satellite" aria-pressed="false">Satellite</button>
+      <span class="rule" aria-hidden="true"></span>
+      <button type="button" id="fog" aria-pressed="true"><span class="dot" aria-hidden="true"></span>Fog</button>
+    </div>
+    <p id="status" class="status" role="status" hidden></p>
+  </body>
+</html>
