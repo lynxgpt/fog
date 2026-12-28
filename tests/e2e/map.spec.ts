@@ -214,6 +214,12 @@ test.describe("when something is down", () => {
     await expect(page.locator("#status")).toContainText("could not load");
   });
 
+  test("the fog worker: says so", async ({ page }) => {
+    await page.route("**/fog.worker-*.js", (route) => route.abort());
+    await page.goto("./");
+    await expect(page.locator("#status")).toContainText("could not load");
+  });
+
   test("a damaged overview: says so", async ({ page }) => {
     await page.route("**/cache/overview.bin*", (route) => route.fulfill({ body: "<!doctype html>" }));
     await page.goto("./");

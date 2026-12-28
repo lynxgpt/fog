@@ -135,6 +135,7 @@ function layers(map: FogMap): void {
   const setFog = (on: boolean) => {
     toggle.setAttribute("aria-pressed", String(on));
     map.setPaintProperty("fog", "raster-opacity", on ? 1 : 0);
+    $("#explored").classList.toggle("lifted", !on);
     memory.set("fog", on ? "on" : "off");
   };
   toggle.addEventListener("click", () => setFog(toggle.getAttribute("aria-pressed") !== "true"));

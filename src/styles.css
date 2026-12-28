@@ -80,6 +80,20 @@ button:focus-visible {
   opacity: 0.85;
 }
 
+/* With the fog lifted there is a full map behind it, so it gets the same glass as the bar. */
+.explored.lifted {
+  translate: -16px -10px;
+  padding: 10px 18px 10px 16px;
+  border-radius: 20px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+
+.explored.lifted::before {
+  display: none;
+}
+
 .label {
   font-size: 11px;
   letter-spacing: 0.26em;

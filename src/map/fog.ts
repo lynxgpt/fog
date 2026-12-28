@@ -34,6 +34,11 @@ export class Fog {
       }
     });
 
+    // The worker itself failed to load or start.
+    this.#worker.addEventListener("error", (event) => {
+      this.#opened?.reject(new Error(event.message || "The fog worker could not start"));
+    });
+
     addProtocol("fog", async ({ url }, { signal }) => {
       const [theme, z, x, y] = url.slice("fog://".length).split("/") as [Theme, string, string, string];
       return { data: await this.#draw(theme, Number(z), Number(x), Number(y), signal) };

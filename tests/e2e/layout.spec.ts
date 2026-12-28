@@ -12,6 +12,8 @@ for (const [name, width, height] of screens) {
     await settled(page);
     // Topo has the longest credits.
     await page.getByRole("button", { name: "Topo" }).click();
+    // The figure is at its widest with the fog lifted.
+    await page.getByRole("button", { name: "Fog" }).click();
     await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("SRTM");
     const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
     const parts = { figure: await box("#explored"), bar: await box(".layers"), credits: await box(".maplibregl-ctrl-attrib") };
