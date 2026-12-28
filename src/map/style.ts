@@ -2,7 +2,7 @@
 
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import type { Fog } from "./fog.ts";
-import { type Colours, type Theme, themes } from "./theme.ts";
+import { type Colours, colours as c } from "./theme.ts";
 
 export type Base = "normal" | "topo" | "satellite";
 
@@ -66,8 +66,7 @@ const SATELLITE: StyleSpecification["sources"][string] = {
   attribution: "Imagery © Esri, Maxar, Earthstar Geographics",
 };
 
-export function buildStyle(positron: StyleSpecification | null, fog: Fog, theme: Theme): StyleSpecification {
-  const c = themes[theme];
+export function buildStyle(positron: StyleSpecification | null, fog: Fog): StyleSpecification {
   const street: LayerSpecification[] = positron
     ? positron.layers.filter(wantedLayer).map((layer) => {
         const paint = { ...layer.paint, ...paintFor(layer, c) };
@@ -99,7 +98,7 @@ export function buildStyle(positron: StyleSpecification | null, fog: Fog, theme:
       ...(vector && { openmaptiles: vector }),
       topo: TOPO,
       satellite: SATELLITE,
-      fog: fog.source(theme),
+      fog: fog.source(),
     },
     layers: [
       ...street.filter((layer) => !isName(layer)),

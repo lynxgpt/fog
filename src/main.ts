@@ -1,18 +1,15 @@
 import "./styles.css";
-import { AttributionControl, Map as FogMap, type RasterTileSource, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { AttributionControl, Map as FogMap, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import mapWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { Manifest } from "./core/manifest.ts";
 import { MAX_ZOOM } from "./core/render.ts";
 import { Fog } from "./map/fog.ts";
-import { type Base, buildStyle, FADE_MS, isName, paintFor, POSITRON } from "./map/style.ts";
-import { type Theme, themes } from "./map/theme.ts";
+import { type Base, buildStyle, FADE_MS, isName, POSITRON } from "./map/style.ts";
 
 setWorkerUrl(mapWorker);
 
 const $ = <T extends HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
-const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const theme = (): Theme => (darkMode.matches ? "dark" : "light");
 const cache = new URL("cache/", document.baseURI).href;
 
 const statusLine = $("#status");
@@ -58,7 +55,7 @@ async function start(): Promise<void> {
   const linked = location.hash.length > 1;
   const map = new FogMap({
     container: "map",
-    style: buildStyle(positron, fog, theme()),
+    style: buildStyle(positron, fog),
     center: manifest.home,
     zoom: linked || calm.matches ? 11 : 7.5,
     minZoom: 1,
@@ -85,7 +82,6 @@ async function start(): Promise<void> {
   say(positron ? "" : "The street map is unavailable right now.");
 
   layers(map);
-  darkMode.addEventListener("change", () => repaint(map, fog, positron));
   if (!linked && !calm.matches) {
     map.once("load", () => map.flyTo({ center: manifest.home, zoom: 11, duration: 3200, essential: false }));
   }
@@ -138,22 +134,6 @@ function layers(map: FogMap): void {
   };
   toggle.addEventListener("click", () => setFog(toggle.getAttribute("aria-pressed") !== "true"));
   setFog(memory.get("fog") !== "off");
-}
-
-function repaint(map: FogMap, fog: Fog, positron: StyleSpecification | null): void {
-  const c = themes[theme()];
-  const known = new Set(map.getStyle().layers.map((layer) => layer.id));
-  for (const layer of positron?.layers ?? [{ id: "background", type: "background" as const }]) {
-    if (!known.has(layer.id)) continue;
-    for (const [key, value] of Object.entries(paintFor(layer, c))) {
-      map.setPaintProperty(layer.id, key as never, value as never);
-    }
-  }
-  for (const id of ["topo", "satellite"]) {
-    map.setPaintProperty(id, "raster-brightness-max", c.photo.brightness);
-    map.setPaintProperty(id, "raster-saturation", c.photo.saturation);
-  }
-  fog.recolour(map.getSource<RasterTileSource>("fog")!, theme());
 }
 
 start().catch((error: unknown) => {

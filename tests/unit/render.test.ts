@@ -2,10 +2,10 @@ import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { type Blocks, blockKey, halve, parseFilename, readTile, WORLD_PX } from "../../src/core/fow.ts";
 import { type BlockSource, MAX_ZOOM, NATIVE_ZOOM, renderTile, TILE_OUT } from "../../src/core/render.ts";
-import { themes } from "../../src/map/theme.ts";
+import { colours } from "../../src/map/theme.ts";
 import { line, tracks } from "../tracks.ts";
 
-const palette = themes.light.palette;
+const palette = colours.palette;
 
 function source(pixels: Iterable<[number, number]>): BlockSource {
   const levels: Blocks[] = [new Map()];

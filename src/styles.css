@@ -2,12 +2,12 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  color-scheme: light dark;
-  --ink: light-dark(#17212b, #e8eef4);
-  --quiet: light-dark(#5c6975, #8b9cad);
-  --paper: light-dark(#e6ebf0, #0a121b);
-  --glass: light-dark(rgb(255 255 255 / 0.78), rgb(18 27 38 / 0.72));
-  --accent: light-dark(#3ea6e0, #8fd3ff);
+  color-scheme: dark;
+  --ink: #e8eef4;
+  --quiet: #8b9cad;
+  --paper: #0a121b;
+  --glass: rgb(18 27 38 / 0.72);
+  --accent: #8fd3ff;
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
@@ -69,7 +69,7 @@ button:focus-visible {
   background: var(--glass);
   -webkit-backdrop-filter: blur(22px) saturate(1.4);
   backdrop-filter: blur(22px) saturate(1.4);
-  box-shadow: 0 8px 30px light-dark(rgb(30 50 70 / 0.1), rgb(0 0 0 / 0.35));
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.35);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -202,8 +202,6 @@ button:focus-visible {
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .maplibregl-ctrl-attrib-button {
-    filter: invert(1);
-  }
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }

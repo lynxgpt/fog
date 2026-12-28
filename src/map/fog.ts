@@ -1,10 +1,10 @@
 /** Connects the fog worker to the map as a tile source. */
 
-import { addProtocol, type RasterTileSource } from "maplibre-gl";
+import { addProtocol } from "maplibre-gl";
 import type { Manifest } from "../core/manifest.ts";
 import { MAX_ZOOM } from "../core/render.ts";
 import type { Request, Response } from "./fog.worker.ts";
-import { type Theme, themes } from "./theme.ts";
+import { colours } from "./theme.ts";
 
 type Pending = { resolve: (bitmap: ImageBitmap) => void; reject: (error: Error) => void };
 
@@ -42,8 +42,8 @@ export class Fog {
     });
 
     addProtocol("fog", async ({ url }, { signal }) => {
-      const [theme, z, x, y] = url.slice("fog://".length).split("/") as [Theme, string, string, string];
-      return { data: await this.#draw(theme, Number(z), Number(x), Number(y), signal) };
+      const [z, x, y] = url.slice("fog://".length).split("/");
+      return { data: await this.#draw(Number(z), Number(x), Number(y), signal) };
     });
   }
 
@@ -56,26 +56,20 @@ export class Fog {
     });
   }
 
-  source(theme: Theme) {
+  source() {
     return {
       type: "raster" as const,
-      tiles: this.#tiles(theme),
+      tiles: ["fog://{z}/{x}/{y}"],
       tileSize: this.#sharp ? 256 : 512,
       maxzoom: MAX_ZOOM,
     };
   }
 
-  recolour(source: RasterTileSource, theme: Theme): void {
-    source.setTiles(this.#tiles(theme));
-  }
-
-  #tiles = (theme: Theme) => [`fog://${theme}/{z}/{x}/{y}`];
-
   #send(message: Request): void {
     this.#worker.postMessage(message);
   }
 
-  #draw(theme: Theme, z: number, x: number, y: number, signal: AbortSignal): Promise<ImageBitmap> {
+  #draw(z: number, x: number, y: number, signal: AbortSignal): Promise<ImageBitmap> {
     return new Promise((resolve, reject) => {
       const id = this.#next++;
       this.#pending.set(id, { resolve, reject });
@@ -85,7 +79,7 @@ export class Fog {
         reject(new DOMException("Aborted", "AbortError"));
       });
       const detail = this.#sharp ? z - 1 : z;
-      this.#send({ type: "draw", id, z, x, y, detail, palette: themes[theme].palette });
+      this.#send({ type: "draw", id, z, x, y, detail, palette: colours.palette });
     });
   }
 }

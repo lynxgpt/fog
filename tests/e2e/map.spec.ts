@@ -18,7 +18,7 @@ test("opens on the most explored place, with nothing but the map, the layers and
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const deviceScaleFactor of [1, 2]) {
-    test(`fog sits exactly on the ground, ${colorScheme} at ${deviceScaleFactor}x`, async ({ browser }) => {
+    test(`fog sits exactly on the ground, system ${colorScheme}, at ${deviceScaleFactor}x`, async ({ browser }) => {
       const context = await browser.newContext({ colorScheme, deviceScaleFactor, reducedMotion: "reduce", baseURL: "http://localhost:4199/" });
       const page = await context.newPage();
       await prepare(page);
@@ -26,7 +26,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.goto("about:blank");
         await page.goto(`./#${zoom}/${STREET[1]}/${STREET[0]}`);
         await settled(page);
-        const land = colorScheme === "light" ? [250, 250, 248] : [32, 48, 62];
+        const land = [32, 48, 62];
         expect(distance(await colourAt(page, STREET), land), `street at ${zoom}`).toBeLessThan(12);
         const beside = await page.evaluate((p) => {
           const { x, y } = window.fogMap.project(p);
@@ -156,15 +156,12 @@ test("remembers the layer, the fog and the place", async ({ page }) => {
   expect((await view(page)).zoom).toBe(12);
 });
 
-test("follows the system between light and dark while open", async ({ page }) => {
+test("stays dark, whatever the system prefers", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto(`./${NEAR}`);
   await settled(page);
-  const light = await colourAt(page, BLOCK);
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await expect.poll(async () => (await colourAt(page, BLOCK))[0]).toBeLessThan(40);
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await expect.poll(async () => distance(await colourAt(page, BLOCK), light)).toBeLessThan(4);
+  expect(distance(await colourAt(page, BLOCK), [11, 18, 27])).toBeLessThan(12);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 18, 27)");
 });
 
 test("flies in on arrival when motion is welcome", async ({ page }) => {
